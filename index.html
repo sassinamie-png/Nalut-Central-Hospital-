@@ -36,10 +36,15 @@
         };
     </script>
     <style>
-        body {
+        html, body {
             font-family: 'Cairo', sans-serif;
             background-color: #f4f7f6;
+            color: #1e293b;
             overflow-x: hidden;
+        }
+        svg {
+            max-width: 100%;
+            height: auto;
         }
         /* تخصيص شريط التمرير الأفقي والرأسي */
         .custom-scrollbar::-webkit-scrollbar {
@@ -90,10 +95,10 @@
                     <p class="text-emerald-100/90 text-xs sm:text-sm font-medium mt-1">مكتب الموارد البشرية • نظام التسجيل الإلكتروني في دورة القبالة</p>
                 </div>
 
-                <!-- مؤشر الاتصال السحابي المباشر -->
-                <div id="sync-status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-emerald-100">
+                <!-- مؤشر الاتصال السحابي -->
+                <div id="sync-badge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-emerald-100">
                     <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="sync-text">جاري الاتصال بقاعدة البيانات السحابية...</span>
+                    <span id="sync-text">جاري الاتصال بقاعدة بيانات مستشفى نالوت...</span>
                 </div>
 
                 <!-- زر بوابة الإدارة البارز أو شريط أدوات المشرف -->
@@ -221,7 +226,7 @@
                     </div>
                     <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-1.5">تم إرسال طلب التسجيل بنجاح!</h3>
                     <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mb-5">
-                        تم حفظ طلبك في قاعدة البيانات المشتركة وحالته الحالية هي <span class="font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">قيد المراجعة</span>.
+                        تم حفظ طلبك في قاعدة بيانات مستشفى نالوت وحالته الحالية هي <span class="font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">قيد المراجعة</span>.
                     </p>
 
                     <div id="confirmation-details" class="max-w-md mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-4 text-right text-xs sm:text-sm space-y-2 mb-6"></div>
@@ -428,7 +433,7 @@
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
                     <div>
                         <h2 class="text-lg sm:text-xl font-black text-slate-900">سجل المتقدمين في دورة القبالة</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">تصفية الطلبات، تحديث حالة القبول، حذف السجلات، أو تصدير الكشوفات بصيغة CSV/Excel (مزامنة فورية عبر جميع الأجهزة).</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">تصفية الطلبات، تحديث حالة القبول، حذف السجلات، أو تصدير الكشوفات بصيغة CSV/Excel.</p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2.5">
@@ -516,7 +521,8 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore,
             doc,
@@ -530,17 +536,26 @@
         (function () {
             'use strict';
 
+            const STORAGE_KEY = 'nalut_central_midwifery_applicants_2026';
+            const COLLECTION_NAME = 'midwifery_applicants_nalut';
             const VALID_PASSWORDS = new Set(['admin123', 'Nalut2026']);
-            const COLLECTION_NAME = 'midwifery_applicants_nalut_2026';
+
+            const firebaseConfig = {
+                apiKey: "AIzaSyCyX0R2D78DsYdaMHQLrJo8For5RMwp6MA",
+                authDomain: "nalut-central-hospital.firebaseapp.com",
+                projectId: "nalut-central-hospital",
+                storageBucket: "nalut-central-hospital.firebasestorage.app",
+                messagingSenderId: "1059801598288",
+                appId: "1:1059801598288:web:20984f94a47cb6bb1a8455",
+                measurementId: "G-Z433YXB4GM"
+            };
 
             let applicants = [];
             let isAdminLoggedIn = false;
             let db = null;
             let auth = null;
-            let currentUser = null;
-            let appId = typeof __app_id !== 'undefined' ? __app_id : 'nalut-midwifery-portal-2026';
+            let cloudColRef = null;
 
-            // تحديث مؤشر الاتصال السحابي في الترويسة
             function setSyncIndicator(state, text) {
                 const dot = document.getElementById('sync-dot');
                 const label = document.getElementById('sync-text');
@@ -557,68 +572,26 @@
                 }
             }
 
-            // تهيئة Firebase والمصادقة والمزامنة الفورية عبر جميع الأجهزة
-            async function initCloudSync() {
+            function loadLocalBackup() {
                 try {
-                    const firebaseConfig = typeof __firebase_config !== 'undefined'
-                        ? JSON.parse(__firebase_config)
-                        : null;
-
-                    if (!firebaseConfig) {
-                        setSyncIndicator('error', 'تعذر العثور على إعدادات الربط السحابي');
-                        showToast('تنبيه: إعدادات الربط السحابي غير مفعّلة في هذه البيئة.', 'error');
-                        return;
-                    }
-
-                    const app = initializeApp(firebaseConfig);
-                    auth = getAuth(app);
-                    db = getFirestore(app);
-
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                        currentUser = cred.user;
-                    } else {
-                        const cred = await signInAnonymously(auth);
-                        currentUser = cred.user;
-                    }
-
-                    if (!currentUser) {
-                        setSyncIndicator('error', 'فشل التحقق من جلسة الاتصال');
-                        return;
-                    }
-
-                    const applicantsCol = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
-
-                    onSnapshot(
-                        applicantsCol,
-                        (snapshot) => {
-                            const list = [];
-                            snapshot.forEach((docSnap) => {
-                                list.push({ id: docSnap.id, ...docSnap.data() });
-                            });
-                            // ترتيب تنازلي حسب وقت الإضافة في الذاكرة
-                            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                            applicants = list;
-
-                            setSyncIndicator('connected', 'متصل بقاعدة البيانات السحابية • مزامنة فورية');
-                            if (isAdminLoggedIn) {
-                                updateAdminDashboard();
-                            }
-                        },
-                        (error) => {
-                            console.error('خطأ في المزامنة السحابية:', error);
-                            setSyncIndicator('error', 'تعذر المزامنة مع قاعدة البيانات');
-                            showToast('حدث خطأ أثناء جلب البيانات من الخادم.', 'error');
-                        }
-                    );
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
                 } catch (err) {
-                    console.error('خطأ في تهيئة الاتصال السحابي:', err);
-                    setSyncIndicator('error', 'خطأ في الاتصال بالخادم');
-                    showToast('تعذر الاتصال بقاعدة البيانات السحابية.', 'error');
+                    console.error('خطأ أثناء قراءة البيانات المحلية:', err);
+                    return [];
                 }
             }
 
-            // إشعارات فورية غير معطّلة
+            function saveLocalBackup() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(applicants));
+                } catch (err) {
+                    console.error('خطأ أثناء حفظ البيانات المحلية:', err);
+                }
+            }
+
             function showToast(message, type) {
                 const container = document.getElementById('toast-container');
                 if (!container) return;
@@ -639,7 +612,6 @@
                 }, 3200);
             }
 
-            // تعقيم النصوص لمنع أي حقن HTML
             function escapeHTML(str) {
                 if (str === null || str === undefined) return '';
                 return String(str)
@@ -650,7 +622,6 @@
                     .replace(/'/g, '&#039;');
             }
 
-            // الحصول على تاريخ اليوم بصيغة YYYY-MM-DD
             function getTodayDate() {
                 const now = new Date();
                 const year = now.getFullYear();
@@ -659,7 +630,6 @@
                 return `${year}-${month}-${day}`;
             }
 
-            // نسخ رابط التسجيل فعلياً وعرض تأكيد فوري
             window.copyRegistrationLink = function () {
                 const url = new URL(window.location.href);
                 url.searchParams.delete('admin');
@@ -693,19 +663,25 @@
                     temp.value = text;
                     temp.setAttribute('readonly', '');
                     temp.style.position = 'fixed';
-                    temp.style.opacity = '0';
+                    temp.style.top = '0';
+                    temp.style.left = '0';
+                    temp.style.opacity = '0.01';
                     document.body.appendChild(temp);
+                    temp.focus();
                     temp.select();
-                    temp.setSelectionRange(0, 99999);
-                    document.execCommand('copy');
+                    temp.setSelectionRange(0, text.length);
+                    const ok = document.execCommand('copy');
                     document.body.removeChild(temp);
-                    onSuccess();
+                    if (ok) {
+                        onSuccess();
+                    } else {
+                        showToast(`الرابط: ${text}`, 'success');
+                    }
                 } catch (err) {
-                    showToast('يرجى نسخ الرابط من شريط العنوان.', 'error');
+                    showToast(`الرابط: ${text}`, 'success');
                 }
             }
 
-            // فتح وإغلاق نافذة دخول المشرف
             window.openAdminModal = function () {
                 if (isAdminLoggedIn) {
                     switchView('admin');
@@ -740,7 +716,6 @@
                 showToast('تم تسجيل الخروج من بوابة الإدارة.', 'success');
             };
 
-            // التبديل الفوري بين واجهة المتقدمين ولوحة الإدارة
             window.switchView = function (viewName) {
                 const viewForm = document.getElementById('view-form');
                 const viewAdmin = document.getElementById('view-admin');
@@ -765,7 +740,6 @@
                 }
             };
 
-            // إفراغ الحقول أو إعادة فتح النموذج
             window.resetRegistrationForm = function (showFormAgain) {
                 const form = document.getElementById('registration-form');
                 const confirmation = document.getElementById('registration-confirmation');
@@ -790,7 +764,6 @@
                 }
             };
 
-            // التحقق من صحة حقول الاستمارة (الرقم الوطني 15 رقماً)
             function validateRegistrationFields(payload) {
                 let valid = true;
 
@@ -821,15 +794,10 @@
                 return valid;
             }
 
-            // معالجة إرسال طلب التسجيل وحفظه في قاعدة البيانات المشتركة
             async function handleRegistrationSubmit(e) {
                 e.preventDefault();
 
-                if (!db || !currentUser) {
-                    showToast('يرجى الانتظار لحين اكتمال الاتصال بقاعدة البيانات.', 'error');
-                    return;
-                }
-
+                const submitBtn = document.getElementById('btn-submit-registration');
                 const payload = {
                     applicantName: document.getElementById('applicantName').value.trim(),
                     nationalId: document.getElementById('nationalId').value.trim(),
@@ -845,7 +813,6 @@
                     return;
                 }
 
-                // التحقق من تكرار الرقم الوطني
                 const existing = applicants.find((item) => item.nationalId === payload.nationalId);
                 if (existing) {
                     const errEl = document.getElementById('err-nationalId');
@@ -859,29 +826,35 @@
                     return;
                 }
 
-                const submitBtn = document.getElementById('btn-submit-registration');
+                const newRecord = {
+                    id: `nat-${payload.nationalId}`,
+                    refCode: `NLT-${Math.floor(100000 + Math.random() * 900000)}`,
+                    applicantName: payload.applicantName,
+                    nationalId: payload.nationalId,
+                    workplace: payload.workplace,
+                    qualification: payload.qualification,
+                    specialization: payload.specialization,
+                    department: payload.department,
+                    phoneNumber: payload.phoneNumber,
+                    registrationDate: getTodayDate(),
+                    status: 'قيد المراجعة',
+                    createdAt: Date.now()
+                };
+
                 if (submitBtn) submitBtn.disabled = true;
 
                 try {
-                    const docId = `nat-${payload.nationalId}`;
-                    const newRecord = {
-                        refCode: `NLT-${Math.floor(100000 + Math.random() * 900000)}`,
-                        applicantName: payload.applicantName,
-                        nationalId: payload.nationalId,
-                        workplace: payload.workplace,
-                        qualification: payload.qualification,
-                        specialization: payload.specialization,
-                        department: payload.department,
-                        phoneNumber: payload.phoneNumber,
-                        registrationDate: getTodayDate(),
-                        status: 'قيد المراجعة',
-                        createdAt: Date.now()
-                    };
+                    if (db && cloudColRef) {
+                        await setDoc(doc(db, COLLECTION_NAME, newRecord.id), newRecord);
+                    } else {
+                        applicants.unshift(newRecord);
+                        saveLocalBackup();
+                    }
 
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, docId);
-                    await setDoc(docRef, newRecord);
+                    if (isAdminLoggedIn) {
+                        updateAdminDashboard();
+                    }
 
-                    // عرض بطاقة التأكيد الفوري
                     const formEl = document.getElementById('registration-form');
                     const confirmBox = document.getElementById('registration-confirmation');
                     const detailsBox = document.getElementById('confirmation-details');
@@ -914,16 +887,18 @@
                     if (formEl) formEl.classList.add('hidden');
                     if (confirmBox) confirmBox.classList.remove('hidden');
 
-                    showToast('تم إرسال طلبك وحفظه في قاعدة البيانات المشتركة بنجاح!', 'success');
+                    showToast('تم إرسال طلب التسجيل وحفظه بنجاح!', 'success');
                 } catch (err) {
                     console.error('خطأ أثناء حفظ الطلب:', err);
-                    showToast('حدث خطأ أثناء إرسال الطلب، يرجى المحاولة مرة أخرى.', 'error');
+                    applicants.unshift(newRecord);
+                    saveLocalBackup();
+                    if (isAdminLoggedIn) updateAdminDashboard();
+                    showToast('تم حفظ الطلب محلياً؛ تحقق من قواعد Firestore.', 'error');
                 } finally {
                     if (submitBtn) submitBtn.disabled = false;
                 }
             }
 
-            // الاستعلام الفردي عن حالة الطلب بالرقم الوطني (15 رقماً)
             function handleInquirySubmit(e) {
                 e.preventDefault();
                 const input = document.getElementById('inquiry-national-id');
@@ -991,7 +966,6 @@
                 `;
             }
 
-            // تحديث البطاقات الإحصائية وجدول لوحة الإدارة
             window.updateAdminDashboard = function () {
                 const total = applicants.length;
                 const accepted = applicants.filter((a) => a.status === 'مقبول').length;
@@ -1011,7 +985,6 @@
                 renderApplicantsTable();
             };
 
-            // رسم جدول المتقدمين مع البحث والتصفية
             window.renderApplicantsTable = function () {
                 const tbody = document.getElementById('applicants-table-body');
                 if (!tbody) return;
@@ -1085,39 +1058,44 @@
                 }).join('');
             };
 
-            // تغيير حالة القبول لمتقدم محدد وتحديثها في قاعدة البيانات المشتركة
             window.changeApplicantStatus = async function (id, newStatus) {
-                if (!db || !currentUser) return;
+                const record = applicants.find((item) => item.id === id);
+                if (!record) return;
+                record.status = newStatus;
+                saveLocalBackup();
+                updateAdminDashboard();
+
                 try {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
-                    await updateDoc(docRef, { status: newStatus });
+                    if (db) {
+                        await updateDoc(doc(db, COLLECTION_NAME, id), { status: newStatus });
+                    }
                     showToast(`تم تحديث حالة الطلب إلى "${newStatus}".`, 'success');
                 } catch (err) {
-                    console.error('خطأ أثناء تحديث الحالة:', err);
-                    showToast('تعذر تحديث حالة الطلب.', 'error');
+                    console.error('خطأ في تحديث الحالة:', err);
+                    showToast('تم التحديث محلياً؛ تحقق من صلاحيات Firestore.', 'error');
                 }
             };
 
-            // حذف طلب متقدم من قاعدة البيانات المشتركة
             window.deleteApplicant = async function (id) {
-                if (!db || !currentUser) return;
+                const beforeCount = applicants.length;
+                applicants = applicants.filter((item) => item.id !== id);
+                if (applicants.length === beforeCount) return;
+
+                saveLocalBackup();
+                updateAdminDashboard();
+
                 try {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
-                    await deleteDoc(docRef);
+                    if (db) {
+                        await deleteDoc(doc(db, COLLECTION_NAME, id));
+                    }
                     showToast('تم حذف الطلب من السجل.', 'success');
                 } catch (err) {
-                    console.error('خطأ أثناء حذف الطلب:', err);
-                    showToast('تعذر حذف الطلب.', 'error');
+                    console.error('خطأ في حذف الطلب:', err);
+                    showToast('تم الحذف محلياً؛ تحقق من صلاحيات Firestore.', 'error');
                 }
             };
 
-            // إضافة بيانات تجريبية بأرقام وطنية من 15 رقماً إلى قاعدة البيانات المشتركة
             window.seedDemoData = async function () {
-                if (!db || !currentUser) {
-                    showToast('يرجى الانتظار لحين اكتمال الاتصال بقاعدة البيانات.', 'error');
-                    return;
-                }
-
                 const demoItems = [
                     {
                         id: 'nat-219910000101001',
@@ -1163,29 +1141,28 @@
                     }
                 ];
 
-                try {
-                    let added = 0;
-                    for (const demo of demoItems) {
-                        if (!applicants.some((a) => a.nationalId === demo.nationalId)) {
-                            const { id, ...data } = demo;
-                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
-                            await setDoc(docRef, data);
-                            added++;
+                let added = 0;
+                for (const demo of demoItems) {
+                    if (!applicants.some((a) => a.nationalId === demo.nationalId)) {
+                        applicants.unshift(demo);
+                        added++;
+                        if (db) {
+                            try {
+                                await setDoc(doc(db, COLLECTION_NAME, demo.id), demo);
+                            } catch (_) {}
                         }
                     }
+                }
 
-                    if (added > 0) {
-                        showToast(`تمت إضافة ${added} بيانات تجريبية بنجاح.`, 'success');
-                    } else {
-                        showToast('البيانات التجريبية موجودة بالفعل في السجل.', 'success');
-                    }
-                } catch (err) {
-                    console.error('خطأ أثناء إضافة البيانات التجريبية:', err);
-                    showToast('تعذر إضافة البيانات التجريبية.', 'error');
+                if (added > 0) {
+                    saveLocalBackup();
+                    updateAdminDashboard();
+                    showToast(`تمت إضافة ${added} بيانات تجريبية بنجاح.`, 'success');
+                } else {
+                    showToast('البيانات التجريبية موجودة بالفعل في السجل.', 'success');
                 }
             };
 
-            // تصدير الكشوفات بصيغة CSV/Excel مع دعم كامل للعربية (UTF-8 BOM)
             window.exportToExcelCSV = function () {
                 if (!applicants.length) {
                     showToast('لا توجد بيانات متاحة للتصدير.', 'error');
@@ -1233,11 +1210,66 @@
                 showToast('تم تصدير ملف CSV/Excel بنجاح.', 'success');
             };
 
-            // تهيئة المستمعات والربط السحابي عند جاهزية الصفحة
-            document.addEventListener('DOMContentLoaded', () => {
-                initCloudSync();
+            async function initCloudSync() {
+                applicants = loadLocalBackup();
+                setSyncIndicator('connecting', 'جاري الاتصال بقاعدة بيانات مستشفى نالوت...');
 
-                // تقييد إدخال الأرقام في الرقم الوطني (15 رقماً) والهاتف والاستعلام
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    try {
+                        getAnalytics(app);
+                    } catch (_) {}
+
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    cloudColRef = collection(db, COLLECTION_NAME);
+
+                    try {
+                        await signInAnonymously(auth);
+                    } catch (_) {}
+
+                    onSnapshot(
+                        cloudColRef,
+                        (snapshot) => {
+                            const cloudList = [];
+                            snapshot.forEach((docSnap) => {
+                                const data = docSnap.data();
+                                cloudList.push({
+                                    id: data.id || docSnap.id,
+                                    refCode: data.refCode || '',
+                                    applicantName: data.applicantName || '',
+                                    nationalId: data.nationalId || '',
+                                    workplace: data.workplace || '',
+                                    qualification: data.qualification || '',
+                                    specialization: data.specialization || '',
+                                    department: data.department || '',
+                                    phoneNumber: data.phoneNumber || '',
+                                    registrationDate: data.registrationDate || '',
+                                    status: data.status || 'قيد المراجعة',
+                                    createdAt: data.createdAt || 0
+                                });
+                            });
+
+                            cloudList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            applicants = cloudList;
+                            saveLocalBackup();
+                            setSyncIndicator('connected', 'متصل بقاعدة البيانات السحابية (مباشر)');
+                            if (isAdminLoggedIn) {
+                                updateAdminDashboard();
+                            }
+                        },
+                        (err) => {
+                            console.error('خطأ في الاستماع لـ Firestore:', err);
+                            setSyncIndicator('error', 'وضع محلي — تأكد من قواعد Firestore');
+                        }
+                    );
+                } catch (err) {
+                    console.error('خطأ أثناء تهيئة Firebase:', err);
+                    setSyncIndicator('error', 'وضع محلي — تعذر الاتصال بـ Firebase');
+                }
+            }
+
+            function bindEvents() {
                 const natInput = document.getElementById('nationalId');
                 if (natInput) {
                     natInput.addEventListener('input', () => {
@@ -1259,19 +1291,16 @@
                     });
                 }
 
-                // ربط نموذج التسجيل
                 const regForm = document.getElementById('registration-form');
                 if (regForm) {
                     regForm.addEventListener('submit', handleRegistrationSubmit);
                 }
 
-                // ربط نموذج الاستعلام
                 const inquiryForm = document.getElementById('inquiry-form');
                 if (inquiryForm) {
                     inquiryForm.addEventListener('submit', handleInquirySubmit);
                 }
 
-                // ربط نموذج دخول المشرف
                 const loginForm = document.getElementById('admin-login-form');
                 if (loginForm) {
                     loginForm.addEventListener('submit', (e) => {
@@ -1293,16 +1322,23 @@
                     });
                 }
 
-                // دعم فتح نافذة الإدارة تلقائياً إذا وُجد ?admin=1 في الرابط
                 try {
                     const params = new URLSearchParams(window.location.search);
                     if (params.get('admin') === '1') {
                         openAdminModal();
                     }
-                } catch (_) {
-                    // تجاهل أي خطأ في قراءة معاملات الرابط
-                }
-            });
+                } catch (_) {}
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => {
+                    bindEvents();
+                    initCloudSync();
+                });
+            } else {
+                bindEvents();
+                initCloudSync();
+            }
         })();
     </script>
 </body>
