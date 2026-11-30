@@ -1,0 +1,1310 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام التسجيل الإلكتروني في دورة القبالة - مستشفى نالوت المركزي</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo العربي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                            950: '#042f2e',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f4f7f6;
+            overflow-x: hidden;
+        }
+        /* تخصيص شريط التمرير الأفقي والرأسي */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+    <!-- حاوية الإشعارات الفورية -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+
+    <!-- الترويسة العليا بالهوية الخضراء الداكنة/الزمردية -->
+    <header class="bg-gradient-to-bl from-emerald-950 via-emerald-900 to-medical-800 text-white shadow-lg border-b-4 border-emerald-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col items-center text-center gap-3">
+                <!-- الأيقونة والهوية الرسمية -->
+                <div class="flex items-center justify-center gap-3">
+                    <div class="bg-white/10 p-3 rounded-2xl border border-white/20 shadow-inner">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-emerald-200 text-xs sm:text-sm font-bold tracking-wide">دولة ليبيا • وزارة الصحة</p>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight mt-0.5 text-white">مستشفى نالوت المركزي</h1>
+                    <p class="text-emerald-100/90 text-xs sm:text-sm font-medium mt-1">مكتب الموارد البشرية • نظام التسجيل الإلكتروني في دورة القبالة</p>
+                </div>
+
+                <!-- مؤشر الاتصال السحابي المباشر -->
+                <div id="sync-status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-emerald-100">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="sync-text">جاري الاتصال بقاعدة البيانات السحابية...</span>
+                </div>
+
+                <!-- زر بوابة الإدارة البارز أو شريط أدوات المشرف -->
+                <div id="header-public-actions" class="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+                    <button type="button" id="btn-open-admin" onclick="openAdminModal()"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-extrabold text-sm rounded-xl shadow-md hover:shadow-lg transition-all duration-150 border border-amber-300 cursor-pointer">
+                        <svg class="w-4 h-4 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                        </svg>
+                        <span>بوابة الإدارة (Admin)</span>
+                    </button>
+                </div>
+
+                <div id="header-admin-actions" class="hidden mt-1 flex flex-wrap items-center justify-center gap-2 bg-emerald-950/70 p-1.5 rounded-2xl border border-emerald-700/60">
+                    <button type="button" onclick="switchView('form')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>نموذج التسجيل</span>
+                    </button>
+                    <button type="button" onclick="switchView('admin')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                        </svg>
+                        <span>لوحة الإدارة</span>
+                    </button>
+                    <button type="button" onclick="logoutAdmin()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                        </svg>
+                        <span>تسجيل الخروج</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- نافذة تسجيل دخول المشرف (بوابة الإدارة) -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="bg-gradient-to-l from-emerald-950 to-emerald-800 px-6 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold">دخول بوابة الإدارة (Admin)</h3>
+                        <p class="text-[11px] text-emerald-200">إدارة طلبات المتقدمين في دورة القبالة</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdminModal()" class="p-1.5 rounded-xl text-emerald-200 hover:text-white hover:bg-white/10 transition cursor-pointer" aria-label="إغلاق">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="admin-login-form" class="p-6 space-y-4">
+                <div>
+                    <label for="admin-pass-input" class="block text-sm font-bold text-slate-700 mb-1.5">كلمة مرور المشرف</label>
+                    <input type="password" id="admin-pass-input" required placeholder="أدخل كلمة المرور..."
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm font-mono text-left" dir="ltr">
+                    <p id="admin-login-error" class="hidden mt-2 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                        كلمة المرور غير صحيحة. يرجى التحقق من الرمز وإعادة المحاولة.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="submit" class="flex-1 py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm rounded-xl shadow transition cursor-pointer">
+                        تسجيل الدخول
+                    </button>
+                    <button type="button" onclick="closeAdminModal()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+        <!-- ========================================================= -->
+        <!-- 1. واجهة المتقدمين (استمارة التسجيل + الاستعلام)          -->
+        <!-- ========================================================= -->
+        <section id="view-form" class="max-w-3xl mx-auto space-y-6 animate-fade-in">
+
+            <!-- بطاقة الاستمارة الرئيسية -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <!-- شريط العنوان والشارة الخضراء وزر نسخ الرابط -->
+                <div class="bg-gradient-to-b from-emerald-50/90 to-white border-b border-slate-100 px-5 sm:px-8 py-6 text-center sm:text-right">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 mb-2.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+                                <span>باب التسجيل مفتوح الآن</span>
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-900">استمارة التسجيل في دورة القبالة</h2>
+                            <p class="text-xs sm:text-sm text-slate-600 font-medium mt-1">
+                                يرجى تعبئة جميع البيانات المطلوبة بدقة لاعتماد طلب الالتحاق بالدورة التدريبية.
+                            </p>
+                        </div>
+
+                        <button type="button" id="btn-copy-link" onclick="copyRegistrationLink()"
+                            class="self-center sm:self-start shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 hover:border-emerald-300 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition active:scale-95 cursor-pointer">
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                            </svg>
+                            <span id="copy-link-label">نسخ رابط التسجيل</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- صندوق تأكيد التسجيل الفوري -->
+                <div id="registration-confirmation" class="hidden p-6 sm:p-8 text-center bg-white animate-fade-in">
+                    <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4 border border-emerald-200">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-1.5">تم إرسال طلب التسجيل بنجاح!</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mb-5">
+                        تم حفظ طلبك في قاعدة البيانات المشتركة وحالته الحالية هي <span class="font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">قيد المراجعة</span>.
+                    </p>
+
+                    <div id="confirmation-details" class="max-w-md mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-4 text-right text-xs sm:text-sm space-y-2 mb-6"></div>
+
+                    <button type="button" onclick="resetRegistrationForm(true)"
+                        class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm rounded-xl shadow transition cursor-pointer">
+                        <span>تسجيل طلب جديد</span>
+                    </button>
+                </div>
+
+                <!-- نموذج التسجيل -->
+                <form id="registration-form" class="p-5 sm:p-8 space-y-5" novalidate>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- اسم المتقدم إلى الدورة * -->
+                        <div class="md:col-span-2">
+                            <label for="applicantName" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                اسم المتقدم إلى الدورة <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" id="applicantName" name="applicantName" required
+                                placeholder="مثال: فاطمة محمد علي عبدالله"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-medium">
+                            <p id="err-applicantName" class="hidden text-xs font-bold text-rose-600 mt-1">يرجى إدخال اسم المتقدم بالكامل.</p>
+                        </div>
+
+                        <!-- الرقم الوطني (15 رقماً) * -->
+                        <div>
+                            <label for="nationalId" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                الرقم الوطني (15 رقماً) <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" id="nationalId" name="nationalId" inputmode="numeric" maxlength="15" required
+                                placeholder="219900000000000"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-mono font-bold tracking-wider text-left" dir="ltr">
+                            <p id="err-nationalId" class="hidden text-xs font-bold text-rose-600 mt-1">يجب أن يتكون الرقم الوطني من 15 رقماً بالضبط.</p>
+                        </div>
+
+                        <!-- رقم الهاتف * -->
+                        <div>
+                            <label for="phoneNumber" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                رقم الهاتف <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="tel" id="phoneNumber" name="phoneNumber" inputmode="tel" maxlength="15" required
+                                placeholder="0912345678"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-mono font-bold tracking-wider text-left" dir="ltr">
+                            <p id="err-phoneNumber" class="hidden text-xs font-bold text-rose-600 mt-1">يرجى إدخال رقم هاتف صحيح.</p>
+                        </div>
+
+                        <!-- مكان العمل * -->
+                        <div>
+                            <label for="workplace" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                مكان العمل <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" id="workplace" name="workplace" required
+                                placeholder="مستشفى نالوت المركزي / مركز صحي..."
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-medium">
+                            <p id="err-workplace" class="hidden text-xs font-bold text-rose-600 mt-1">يرجى إدخال مكان العمل.</p>
+                        </div>
+
+                        <!-- المؤهل العلمي * -->
+                        <div>
+                            <label for="qualification" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                المؤهل العلمي <span class="text-rose-600">*</span>
+                            </label>
+                            <select id="qualification" name="qualification" required
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-semibold text-slate-800">
+                                <option value="" disabled selected>اختر المؤهل العلمي</option>
+                                <option value="دبلوم متوسط">دبلوم متوسط</option>
+                                <option value="دبلوم عالٍ">دبلوم عالٍ</option>
+                                <option value="بكالوريوس">بكالوريوس</option>
+                                <option value="دراسات عليا">دراسات عليا</option>
+                            </select>
+                            <p id="err-qualification" class="hidden text-xs font-bold text-rose-600 mt-1">يرجى اختيار المؤهل العلمي.</p>
+                        </div>
+
+                        <!-- التخصص * -->
+                        <div>
+                            <label for="specialization" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                التخصص <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" id="specialization" name="specialization" required
+                                placeholder="مثال: تمريض عام / قبالة"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-medium">
+                            <p id="err-specialization" class="hidden text-xs font-bold text-rose-600 mt-1">يرجى إدخال التخصص.</p>
+                        </div>
+
+                        <!-- القسم * -->
+                        <div>
+                            <label for="department" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+                                القسم <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" id="department" name="department" required
+                                placeholder="مثال: قسم النساء والولادة"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-medium">
+                            <p id="err-department" class="hidden text-xs font-bold text-rose-600 mt-1">يرجى إدخال القسم.</p>
+                        </div>
+                    </div>
+
+                    <!-- أزرار إرسال طلب التسجيل وإفراغ الحقول -->
+                    <div class="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <button type="submit" id="btn-submit-registration"
+                            class="flex-1 py-3.5 px-6 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-black text-sm sm:text-base rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>إرسال طلب التسجيل</span>
+                        </button>
+
+                        <button type="button" id="btn-clear-form" onclick="resetRegistrationForm(false)"
+                            class="py-3.5 px-5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold text-sm rounded-2xl border border-slate-200 transition flex items-center justify-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                            <span>إفراغ الحقول</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- بطاقة الاستعلام عن حالة الطلب بالرقم الوطني -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">الاستعلام عن حالة الطلب بالرقم الوطني</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">أدخل الرقم الوطني (15 رقماً) للاطلاع على حالة طلبك الحالية وبياناته الأساسية.</p>
+                    </div>
+                </div>
+
+                <form id="inquiry-form" class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="inquiry-national-id" inputmode="numeric" maxlength="15"
+                        placeholder="219900000000000"
+                        class="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-sm sm:text-base font-mono font-bold tracking-wider text-left" dir="ltr">
+                    <button type="submit" id="btn-inquiry"
+                        class="px-7 py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm rounded-xl shadow transition shrink-0 cursor-pointer">
+                        استعلام
+                    </button>
+                </form>
+
+                <div id="inquiry-result" class="hidden mt-4 animate-fade-in"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. لوحة إدارة المتقدمين (بوابة الإدارة)                  -->
+        <!-- ========================================================= -->
+        <section id="view-admin" class="hidden space-y-6 animate-fade-in">
+
+            <!-- البطاقات الإحصائية الأربع -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-slate-500">إجمالي المتقدمين</p>
+                        <p id="stat-total" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-emerald-700">مقبول</p>
+                        <p id="stat-accepted" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-amber-700">قيد المراجعة</p>
+                        <p id="stat-pending" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-rose-700">مرفوض</p>
+                        <p id="stat-rejected" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- لوحة التحكم والجدول -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7 space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-black text-slate-900">سجل المتقدمين في دورة القبالة</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">تصفية الطلبات، تحديث حالة القبول، حذف السجلات، أو تصدير الكشوفات بصيغة CSV/Excel (مزامنة فورية عبر جميع الأجهزة).</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="seedDemoData()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>بيانات تجريبية</span>
+                        </button>
+
+                        <button type="button" onclick="exportToExcelCSV()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>تصدير CSV / Excel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- أدوات البحث والتصفية -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="md:col-span-2 relative">
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                        <input type="text" id="admin-search" oninput="renderApplicantsTable()"
+                            placeholder="بحث بالاسم، الرقم الوطني، مكان العمل، التخصص، القسم، أو الهاتف..."
+                            class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none text-xs sm:text-sm font-medium transition">
+                    </div>
+
+                    <div>
+                        <select id="admin-status-filter" onchange="renderApplicantsTable()"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none text-xs sm:text-sm font-extrabold text-slate-700 transition">
+                            <option value="ALL">جميع الحالات</option>
+                            <option value="قيد المراجعة">قيد المراجعة</option>
+                            <option value="مقبول">مقبول</option>
+                            <option value="مرفوض">مرفوض</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- جدول المتقدمين -->
+                <div class="overflow-x-auto custom-scrollbar rounded-2xl border border-slate-200">
+                    <table class="w-full text-right border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs sm:text-sm font-black border-b border-slate-200">
+                                <th class="py-3.5 px-3 text-center w-12">#</th>
+                                <th class="py-3.5 px-4">اسم المتقدم إلى الدورة</th>
+                                <th class="py-3.5 px-4">الرقم الوطني</th>
+                                <th class="py-3.5 px-4">مكان العمل</th>
+                                <th class="py-3.5 px-4">المؤهل العلمي</th>
+                                <th class="py-3.5 px-4">التخصص</th>
+                                <th class="py-3.5 px-4">القسم</th>
+                                <th class="py-3.5 px-4">رقم الهاتف</th>
+                                <th class="py-3.5 px-4">تاريخ التسجيل</th>
+                                <th class="py-3.5 px-4">حالة القبول</th>
+                                <th class="py-3.5 px-4 text-center">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applicants-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm bg-white">
+                            <tr>
+                                <td colspan="11" class="py-12 text-center text-slate-400 font-bold">
+                                    لا توجد طلبات مسجلة حالياً.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p class="font-bold text-slate-600">© 2026 مستشفى نالوت المركزي - مكتب الموارد البشرية</p>
+            <p class="font-semibold text-emerald-800">نظام التسجيل الإلكتروني في دورة القبالة</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            collection
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        (function () {
+            'use strict';
+
+            const VALID_PASSWORDS = new Set(['admin123', 'Nalut2026']);
+            const COLLECTION_NAME = 'midwifery_applicants_nalut_2026';
+
+            let applicants = [];
+            let isAdminLoggedIn = false;
+            let db = null;
+            let auth = null;
+            let currentUser = null;
+            let appId = typeof __app_id !== 'undefined' ? __app_id : 'nalut-midwifery-portal-2026';
+
+            // تحديث مؤشر الاتصال السحابي في الترويسة
+            function setSyncIndicator(state, text) {
+                const dot = document.getElementById('sync-dot');
+                const label = document.getElementById('sync-text');
+                if (label) label.textContent = text;
+                if (!dot) return;
+
+                dot.className = 'w-2 h-2 rounded-full';
+                if (state === 'connected') {
+                    dot.classList.add('bg-emerald-400');
+                } else if (state === 'error') {
+                    dot.classList.add('bg-rose-400');
+                } else {
+                    dot.classList.add('bg-amber-400', 'animate-pulse');
+                }
+            }
+
+            // تهيئة Firebase والمصادقة والمزامنة الفورية عبر جميع الأجهزة
+            async function initCloudSync() {
+                try {
+                    const firebaseConfig = typeof __firebase_config !== 'undefined'
+                        ? JSON.parse(__firebase_config)
+                        : null;
+
+                    if (!firebaseConfig) {
+                        setSyncIndicator('error', 'تعذر العثور على إعدادات الربط السحابي');
+                        showToast('تنبيه: إعدادات الربط السحابي غير مفعّلة في هذه البيئة.', 'error');
+                        return;
+                    }
+
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+
+                    if (!currentUser) {
+                        setSyncIndicator('error', 'فشل التحقق من جلسة الاتصال');
+                        return;
+                    }
+
+                    const applicantsCol = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+
+                    onSnapshot(
+                        applicantsCol,
+                        (snapshot) => {
+                            const list = [];
+                            snapshot.forEach((docSnap) => {
+                                list.push({ id: docSnap.id, ...docSnap.data() });
+                            });
+                            // ترتيب تنازلي حسب وقت الإضافة في الذاكرة
+                            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            applicants = list;
+
+                            setSyncIndicator('connected', 'متصل بقاعدة البيانات السحابية • مزامنة فورية');
+                            if (isAdminLoggedIn) {
+                                updateAdminDashboard();
+                            }
+                        },
+                        (error) => {
+                            console.error('خطأ في المزامنة السحابية:', error);
+                            setSyncIndicator('error', 'تعذر المزامنة مع قاعدة البيانات');
+                            showToast('حدث خطأ أثناء جلب البيانات من الخادم.', 'error');
+                        }
+                    );
+                } catch (err) {
+                    console.error('خطأ في تهيئة الاتصال السحابي:', err);
+                    setSyncIndicator('error', 'خطأ في الاتصال بالخادم');
+                    showToast('تعذر الاتصال بقاعدة البيانات السحابية.', 'error');
+                }
+            }
+
+            // إشعارات فورية غير معطّلة
+            function showToast(message, type) {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+
+                const toast = document.createElement('div');
+                let classes = 'bg-slate-900 text-white border-slate-700';
+                if (type === 'success') classes = 'bg-emerald-800 text-white border-emerald-600';
+                if (type === 'error') classes = 'bg-rose-700 text-white border-rose-500';
+
+                toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-extrabold transition-all duration-300 animate-fade-in ${classes}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 280);
+                }, 3200);
+            }
+
+            // تعقيم النصوص لمنع أي حقن HTML
+            function escapeHTML(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            // الحصول على تاريخ اليوم بصيغة YYYY-MM-DD
+            function getTodayDate() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            // نسخ رابط التسجيل فعلياً وعرض تأكيد فوري
+            window.copyRegistrationLink = function () {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('admin');
+                const shareUrl = url.toString();
+
+                const btnLabel = document.getElementById('copy-link-label');
+                const prevText = btnLabel ? btnLabel.textContent : 'نسخ رابط التسجيل';
+
+                const onCopied = () => {
+                    if (btnLabel) {
+                        btnLabel.textContent = 'تم نسخ الرابط!';
+                        setTimeout(() => {
+                            btnLabel.textContent = prevText;
+                        }, 2200);
+                    }
+                    showToast('تم نسخ رابط التسجيل بنجاح!', 'success');
+                };
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(shareUrl).then(onCopied).catch(() => {
+                        fallbackCopy(shareUrl, onCopied);
+                    });
+                } else {
+                    fallbackCopy(shareUrl, onCopied);
+                }
+            };
+
+            function fallbackCopy(text, onSuccess) {
+                try {
+                    const temp = document.createElement('textarea');
+                    temp.value = text;
+                    temp.setAttribute('readonly', '');
+                    temp.style.position = 'fixed';
+                    temp.style.opacity = '0';
+                    document.body.appendChild(temp);
+                    temp.select();
+                    temp.setSelectionRange(0, 99999);
+                    document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    onSuccess();
+                } catch (err) {
+                    showToast('يرجى نسخ الرابط من شريط العنوان.', 'error');
+                }
+            }
+
+            // فتح وإغلاق نافذة دخول المشرف
+            window.openAdminModal = function () {
+                if (isAdminLoggedIn) {
+                    switchView('admin');
+                    return;
+                }
+                const modal = document.getElementById('admin-login-modal');
+                const input = document.getElementById('admin-pass-input');
+                const err = document.getElementById('admin-login-error');
+                if (err) err.classList.add('hidden');
+                if (input) input.value = '';
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    setTimeout(() => input && input.focus(), 50);
+                }
+            };
+
+            window.closeAdminModal = function () {
+                const modal = document.getElementById('admin-login-modal');
+                if (modal) modal.classList.add('hidden');
+            };
+
+            function completeAdminLogin() {
+                isAdminLoggedIn = true;
+                closeAdminModal();
+                switchView('admin');
+                showToast('مرحباً بك في بوابة الإدارة (Admin).', 'success');
+            }
+
+            window.logoutAdmin = function () {
+                isAdminLoggedIn = false;
+                switchView('form');
+                showToast('تم تسجيل الخروج من بوابة الإدارة.', 'success');
+            };
+
+            // التبديل الفوري بين واجهة المتقدمين ولوحة الإدارة
+            window.switchView = function (viewName) {
+                const viewForm = document.getElementById('view-form');
+                const viewAdmin = document.getElementById('view-admin');
+                const publicActions = document.getElementById('header-public-actions');
+                const adminActions = document.getElementById('header-admin-actions');
+
+                if (viewName === 'admin') {
+                    if (!isAdminLoggedIn) {
+                        openAdminModal();
+                        return;
+                    }
+                    if (viewForm) viewForm.classList.add('hidden');
+                    if (viewAdmin) viewAdmin.classList.remove('hidden');
+                    if (publicActions) publicActions.classList.add('hidden');
+                    if (adminActions) adminActions.classList.remove('hidden');
+                    updateAdminDashboard();
+                } else {
+                    if (viewAdmin) viewAdmin.classList.add('hidden');
+                    if (viewForm) viewForm.classList.remove('hidden');
+                    if (publicActions) publicActions.classList.remove('hidden');
+                    if (adminActions) adminActions.classList.add('hidden');
+                }
+            };
+
+            // إفراغ الحقول أو إعادة فتح النموذج
+            window.resetRegistrationForm = function (showFormAgain) {
+                const form = document.getElementById('registration-form');
+                const confirmation = document.getElementById('registration-confirmation');
+
+                if (form) {
+                    form.reset();
+                    if (showFormAgain !== false) {
+                        form.classList.remove('hidden');
+                    }
+                }
+                if (confirmation && showFormAgain !== false) {
+                    confirmation.classList.add('hidden');
+                }
+
+                document.querySelectorAll('[id^="err-"]').forEach((el) => el.classList.add('hidden'));
+                document.querySelectorAll('#registration-form input, #registration-form select').forEach((field) => {
+                    field.classList.remove('border-rose-500', 'bg-rose-50/40');
+                });
+
+                if (showFormAgain === false) {
+                    showToast('تم إفراغ جميع الحقول.', 'success');
+                }
+            };
+
+            // التحقق من صحة حقول الاستمارة (الرقم الوطني 15 رقماً)
+            function validateRegistrationFields(payload) {
+                let valid = true;
+
+                const setFieldState = (id, invalid, message) => {
+                    const input = document.getElementById(id);
+                    const errEl = document.getElementById(`err-${id}`);
+                    if (invalid) {
+                        if (errEl) {
+                            if (message) errEl.textContent = message;
+                            errEl.classList.remove('hidden');
+                        }
+                        if (input) input.classList.add('border-rose-500', 'bg-rose-50/40');
+                        valid = false;
+                    } else {
+                        if (errEl) errEl.classList.add('hidden');
+                        if (input) input.classList.remove('border-rose-500', 'bg-rose-50/40');
+                    }
+                };
+
+                setFieldState('applicantName', payload.applicantName.length < 3, 'يرجى إدخال اسم المتقدم إلى الدورة.');
+                setFieldState('nationalId', !/^\d{15}$/.test(payload.nationalId), 'يجب أن يتكون الرقم الوطني من 15 رقماً.');
+                setFieldState('phoneNumber', !/^\d{7,15}$/.test(payload.phoneNumber), 'يرجى إدخال رقم هاتف صحيح (أرقام فقط).');
+                setFieldState('workplace', payload.workplace.length < 2, 'يرجى إدخال مكان العمل.');
+                setFieldState('qualification', !payload.qualification, 'يرجى اختيار المؤهل العلمي.');
+                setFieldState('specialization', payload.specialization.length < 2, 'يرجى إدخال التخصص.');
+                setFieldState('department', payload.department.length < 2, 'يرجى إدخال القسم.');
+
+                return valid;
+            }
+
+            // معالجة إرسال طلب التسجيل وحفظه في قاعدة البيانات المشتركة
+            async function handleRegistrationSubmit(e) {
+                e.preventDefault();
+
+                if (!db || !currentUser) {
+                    showToast('يرجى الانتظار لحين اكتمال الاتصال بقاعدة البيانات.', 'error');
+                    return;
+                }
+
+                const payload = {
+                    applicantName: document.getElementById('applicantName').value.trim(),
+                    nationalId: document.getElementById('nationalId').value.trim(),
+                    phoneNumber: document.getElementById('phoneNumber').value.trim(),
+                    workplace: document.getElementById('workplace').value.trim(),
+                    qualification: document.getElementById('qualification').value,
+                    specialization: document.getElementById('specialization').value.trim(),
+                    department: document.getElementById('department').value.trim()
+                };
+
+                if (!validateRegistrationFields(payload)) {
+                    showToast('يرجى التأكد من تعبئة جميع الحقول المطلوبة بشكل صحيح.', 'error');
+                    return;
+                }
+
+                // التحقق من تكرار الرقم الوطني
+                const existing = applicants.find((item) => item.nationalId === payload.nationalId);
+                if (existing) {
+                    const errEl = document.getElementById('err-nationalId');
+                    const inputEl = document.getElementById('nationalId');
+                    if (errEl) {
+                        errEl.textContent = `هذا الرقم الوطني مسجل مسبقاً (الحالة الحالية: ${existing.status}).`;
+                        errEl.classList.remove('hidden');
+                    }
+                    if (inputEl) inputEl.classList.add('border-rose-500', 'bg-rose-50/40');
+                    showToast('هذا الرقم الوطني مسجل مسبقاً في الدورة.', 'error');
+                    return;
+                }
+
+                const submitBtn = document.getElementById('btn-submit-registration');
+                if (submitBtn) submitBtn.disabled = true;
+
+                try {
+                    const docId = `nat-${payload.nationalId}`;
+                    const newRecord = {
+                        refCode: `NLT-${Math.floor(100000 + Math.random() * 900000)}`,
+                        applicantName: payload.applicantName,
+                        nationalId: payload.nationalId,
+                        workplace: payload.workplace,
+                        qualification: payload.qualification,
+                        specialization: payload.specialization,
+                        department: payload.department,
+                        phoneNumber: payload.phoneNumber,
+                        registrationDate: getTodayDate(),
+                        status: 'قيد المراجعة',
+                        createdAt: Date.now()
+                    };
+
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, docId);
+                    await setDoc(docRef, newRecord);
+
+                    // عرض بطاقة التأكيد الفوري
+                    const formEl = document.getElementById('registration-form');
+                    const confirmBox = document.getElementById('registration-confirmation');
+                    const detailsBox = document.getElementById('confirmation-details');
+
+                    if (detailsBox) {
+                        detailsBox.innerHTML = `
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <span class="text-slate-500 font-semibold">الرقم المرجعي:</span>
+                                <span class="font-mono font-extrabold text-emerald-800">${escapeHTML(newRecord.refCode)}</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <span class="text-slate-500 font-semibold">اسم المتقدم:</span>
+                                <span class="font-extrabold text-slate-900">${escapeHTML(newRecord.applicantName)}</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <span class="text-slate-500 font-semibold">الرقم الوطني:</span>
+                                <span class="font-mono font-bold text-slate-800" dir="ltr">${escapeHTML(newRecord.nationalId)}</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <span class="text-slate-500 font-semibold">تاريخ التسجيل:</span>
+                                <span class="font-mono font-semibold text-slate-700">${escapeHTML(newRecord.registrationDate)}</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-500 font-semibold">حالة الطلب:</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-300">${escapeHTML(newRecord.status)}</span>
+                            </div>
+                        `;
+                    }
+
+                    if (formEl) formEl.classList.add('hidden');
+                    if (confirmBox) confirmBox.classList.remove('hidden');
+
+                    showToast('تم إرسال طلبك وحفظه في قاعدة البيانات المشتركة بنجاح!', 'success');
+                } catch (err) {
+                    console.error('خطأ أثناء حفظ الطلب:', err);
+                    showToast('حدث خطأ أثناء إرسال الطلب، يرجى المحاولة مرة أخرى.', 'error');
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            }
+
+            // الاستعلام الفردي عن حالة الطلب بالرقم الوطني (15 رقماً)
+            function handleInquirySubmit(e) {
+                e.preventDefault();
+                const input = document.getElementById('inquiry-national-id');
+                const resultBox = document.getElementById('inquiry-result');
+                if (!input || !resultBox) return;
+
+                const natId = input.value.trim();
+                resultBox.classList.remove('hidden');
+
+                if (!/^\d{15}$/.test(natId)) {
+                    resultBox.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-bold">
+                            يرجى إدخال رقم وطني صحيح مكون من 15 رقماً للاستعلام.
+                        </div>
+                    `;
+                    return;
+                }
+
+                const found = applicants.find((item) => item.nationalId === natId);
+                if (!found) {
+                    resultBox.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
+                            لم يتم العثور على طلب مسجل بالرقم الوطني <span class="font-mono" dir="ltr">${escapeHTML(natId)}</span>.
+                        </div>
+                    `;
+                    return;
+                }
+
+                let badgeStyle = 'bg-amber-100 text-amber-900 border-amber-300';
+                let boxStyle = 'bg-amber-50/70 border-amber-200';
+                if (found.status === 'مقبول') {
+                    badgeStyle = 'bg-emerald-100 text-emerald-900 border-emerald-300';
+                    boxStyle = 'bg-emerald-50/70 border-emerald-200';
+                } else if (found.status === 'مرفوض') {
+                    badgeStyle = 'bg-rose-100 text-rose-900 border-rose-300';
+                    boxStyle = 'bg-rose-50/70 border-rose-200';
+                }
+
+                resultBox.innerHTML = `
+                    <div class="p-4 sm:p-5 rounded-2xl border ${boxStyle} space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                            <div>
+                                <p class="text-xs text-slate-500 font-bold">اسم المتقدم</p>
+                                <p class="text-sm sm:text-base font-black text-slate-900">${escapeHTML(found.applicantName)}</p>
+                            </div>
+                            <span class="px-3.5 py-1 rounded-full text-xs font-black border ${badgeStyle}">
+                                ${escapeHTML(found.status)}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                            <div>
+                                <span class="text-slate-500 font-semibold">الرقم الوطني:</span>
+                                <span class="font-mono font-bold text-slate-800 mr-1" dir="ltr">${escapeHTML(found.nationalId)}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 font-semibold">مكان العمل:</span>
+                                <span class="font-bold text-slate-800 mr-1">${escapeHTML(found.workplace)}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 font-semibold">تاريخ التسجيل:</span>
+                                <span class="font-mono font-bold text-slate-800 mr-1">${escapeHTML(found.registrationDate)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // تحديث البطاقات الإحصائية وجدول لوحة الإدارة
+            window.updateAdminDashboard = function () {
+                const total = applicants.length;
+                const accepted = applicants.filter((a) => a.status === 'مقبول').length;
+                const pending = applicants.filter((a) => a.status === 'قيد المراجعة').length;
+                const rejected = applicants.filter((a) => a.status === 'مرفوض').length;
+
+                const elTotal = document.getElementById('stat-total');
+                const elAccepted = document.getElementById('stat-accepted');
+                const elPending = document.getElementById('stat-pending');
+                const elRejected = document.getElementById('stat-rejected');
+
+                if (elTotal) elTotal.textContent = total;
+                if (elAccepted) elAccepted.textContent = accepted;
+                if (elPending) elPending.textContent = pending;
+                if (elRejected) elRejected.textContent = rejected;
+
+                renderApplicantsTable();
+            };
+
+            // رسم جدول المتقدمين مع البحث والتصفية
+            window.renderApplicantsTable = function () {
+                const tbody = document.getElementById('applicants-table-body');
+                if (!tbody) return;
+
+                const searchEl = document.getElementById('admin-search');
+                const filterEl = document.getElementById('admin-status-filter');
+
+                const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+                const statusFilter = filterEl ? filterEl.value : 'ALL';
+
+                const filtered = applicants.filter((item) => {
+                    const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+                    const matchQuery = !query ||
+                        (item.applicantName && item.applicantName.toLowerCase().includes(query)) ||
+                        (item.nationalId && item.nationalId.toLowerCase().includes(query)) ||
+                        (item.workplace && item.workplace.toLowerCase().includes(query)) ||
+                        (item.qualification && item.qualification.toLowerCase().includes(query)) ||
+                        (item.specialization && item.specialization.toLowerCase().includes(query)) ||
+                        (item.department && item.department.toLowerCase().includes(query)) ||
+                        (item.phoneNumber && item.phoneNumber.toLowerCase().includes(query));
+                    return matchStatus && matchQuery;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="11" class="py-12 text-center text-slate-400 font-bold">
+                                لا توجد سجلات مطابقة لمعايير العرض الحالية.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map((item, idx) => {
+                    let selectColor = 'bg-amber-50 text-amber-900 border-amber-300';
+                    if (item.status === 'مقبول') selectColor = 'bg-emerald-50 text-emerald-900 border-emerald-300';
+                    if (item.status === 'مرفوض') selectColor = 'bg-rose-50 text-rose-900 border-rose-300';
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-3.5 px-3 text-center font-bold text-slate-400">${idx + 1}</td>
+                            <td class="py-3.5 px-4 font-extrabold text-slate-900">${escapeHTML(item.applicantName)}</td>
+                            <td class="py-3.5 px-4 font-mono font-bold text-slate-700" dir="ltr">${escapeHTML(item.nationalId)}</td>
+                            <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHTML(item.workplace)}</td>
+                            <td class="py-3.5 px-4">
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${escapeHTML(item.qualification)}</span>
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHTML(item.specialization)}</td>
+                            <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHTML(item.department)}</td>
+                            <td class="py-3.5 px-4 font-mono font-bold text-slate-700" dir="ltr">${escapeHTML(item.phoneNumber)}</td>
+                            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600">${escapeHTML(item.registrationDate)}</td>
+                            <td class="py-3.5 px-4">
+                                <select onchange="changeApplicantStatus('${escapeHTML(item.id)}', this.value)"
+                                    class="px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer outline-none transition ${selectColor}">
+                                    <option value="قيد المراجعة" ${item.status === 'قيد المراجعة' ? 'selected' : ''}>قيد المراجعة</option>
+                                    <option value="مقبول" ${item.status === 'مقبول' ? 'selected' : ''}>مقبول</option>
+                                    <option value="مرفوض" ${item.status === 'مرفوض' ? 'selected' : ''}>مرفوض</option>
+                                </select>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <button type="button" onclick="deleteApplicant('${escapeHTML(item.id)}')" title="حذف الطلب"
+                                    class="inline-flex items-center justify-center p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            // تغيير حالة القبول لمتقدم محدد وتحديثها في قاعدة البيانات المشتركة
+            window.changeApplicantStatus = async function (id, newStatus) {
+                if (!db || !currentUser) return;
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
+                    await updateDoc(docRef, { status: newStatus });
+                    showToast(`تم تحديث حالة الطلب إلى "${newStatus}".`, 'success');
+                } catch (err) {
+                    console.error('خطأ أثناء تحديث الحالة:', err);
+                    showToast('تعذر تحديث حالة الطلب.', 'error');
+                }
+            };
+
+            // حذف طلب متقدم من قاعدة البيانات المشتركة
+            window.deleteApplicant = async function (id) {
+                if (!db || !currentUser) return;
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
+                    await deleteDoc(docRef);
+                    showToast('تم حذف الطلب من السجل.', 'success');
+                } catch (err) {
+                    console.error('خطأ أثناء حذف الطلب:', err);
+                    showToast('تعذر حذف الطلب.', 'error');
+                }
+            };
+
+            // إضافة بيانات تجريبية بأرقام وطنية من 15 رقماً إلى قاعدة البيانات المشتركة
+            window.seedDemoData = async function () {
+                if (!db || !currentUser) {
+                    showToast('يرجى الانتظار لحين اكتمال الاتصال بقاعدة البيانات.', 'error');
+                    return;
+                }
+
+                const demoItems = [
+                    {
+                        id: 'nat-219910000101001',
+                        refCode: 'NLT-202601',
+                        applicantName: 'فاطمة محمد علي عبدالله',
+                        nationalId: '219910000101001',
+                        workplace: 'مستشفى نالوت المركزي',
+                        qualification: 'بكالوريوس',
+                        specialization: 'تمريض عام',
+                        department: 'قسم النساء والولادة',
+                        phoneNumber: '0912345678',
+                        registrationDate: getTodayDate(),
+                        status: 'مقبول',
+                        createdAt: Date.now() - 4000
+                    },
+                    {
+                        id: 'nat-219940000202002',
+                        refCode: 'NLT-202602',
+                        applicantName: 'عائشة سالم مفتاح نالوت',
+                        nationalId: '219940000202002',
+                        workplace: 'مركز صحي نالوت',
+                        qualification: 'دبلوم عالٍ',
+                        specialization: 'قبالة',
+                        department: 'صحة الأم والطفل',
+                        phoneNumber: '0925556677',
+                        registrationDate: getTodayDate(),
+                        status: 'قيد المراجعة',
+                        createdAt: Date.now() - 3000
+                    },
+                    {
+                        id: 'nat-119890000303003',
+                        refCode: 'NLT-202603',
+                        applicantName: 'زينب أحمد المبروك',
+                        nationalId: '119890000303003',
+                        workplace: 'مستشفى نالوت المركزي',
+                        qualification: 'دبلوم متوسط',
+                        specialization: 'تمريض',
+                        department: 'العيادات الخارجية',
+                        phoneNumber: '0941122334',
+                        registrationDate: getTodayDate(),
+                        status: 'مرفوض',
+                        createdAt: Date.now() - 2000
+                    }
+                ];
+
+                try {
+                    let added = 0;
+                    for (const demo of demoItems) {
+                        if (!applicants.some((a) => a.nationalId === demo.nationalId)) {
+                            const { id, ...data } = demo;
+                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
+                            await setDoc(docRef, data);
+                            added++;
+                        }
+                    }
+
+                    if (added > 0) {
+                        showToast(`تمت إضافة ${added} بيانات تجريبية بنجاح.`, 'success');
+                    } else {
+                        showToast('البيانات التجريبية موجودة بالفعل في السجل.', 'success');
+                    }
+                } catch (err) {
+                    console.error('خطأ أثناء إضافة البيانات التجريبية:', err);
+                    showToast('تعذر إضافة البيانات التجريبية.', 'error');
+                }
+            };
+
+            // تصدير الكشوفات بصيغة CSV/Excel مع دعم كامل للعربية (UTF-8 BOM)
+            window.exportToExcelCSV = function () {
+                if (!applicants.length) {
+                    showToast('لا توجد بيانات متاحة للتصدير.', 'error');
+                    return;
+                }
+
+                const headers = [
+                    'اسم المتقدم إلى الدورة',
+                    'الرقم الوطني',
+                    'مكان العمل',
+                    'المؤهل العلمي',
+                    'التخصص',
+                    'القسم',
+                    'رقم الهاتف',
+                    'تاريخ التسجيل',
+                    'حالة القبول'
+                ];
+
+                const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+                const rows = applicants.map((item) => [
+                    escapeCSV(item.applicantName),
+                    `"\t${String(item.nationalId ?? '')}"`,
+                    escapeCSV(item.workplace),
+                    escapeCSV(item.qualification),
+                    escapeCSV(item.specialization),
+                    escapeCSV(item.department),
+                    `"\t${String(item.phoneNumber ?? '')}"`,
+                    escapeCSV(item.registrationDate),
+                    escapeCSV(item.status)
+                ].join(','));
+
+                const csvString = '\uFEFF' + [headers.map(escapeCSV).join(','), ...rows].join('\r\n');
+                const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+                const downloadUrl = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.setAttribute('download', `كشف_المتقدمين_دورة_القبالة_مستشفى_نالوت_${getTodayDate()}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(downloadUrl);
+
+                showToast('تم تصدير ملف CSV/Excel بنجاح.', 'success');
+            };
+
+            // تهيئة المستمعات والربط السحابي عند جاهزية الصفحة
+            document.addEventListener('DOMContentLoaded', () => {
+                initCloudSync();
+
+                // تقييد إدخال الأرقام في الرقم الوطني (15 رقماً) والهاتف والاستعلام
+                const natInput = document.getElementById('nationalId');
+                if (natInput) {
+                    natInput.addEventListener('input', () => {
+                        natInput.value = natInput.value.replace(/\D/g, '').slice(0, 15);
+                    });
+                }
+
+                const phoneInput = document.getElementById('phoneNumber');
+                if (phoneInput) {
+                    phoneInput.addEventListener('input', () => {
+                        phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 15);
+                    });
+                }
+
+                const inquiryInput = document.getElementById('inquiry-national-id');
+                if (inquiryInput) {
+                    inquiryInput.addEventListener('input', () => {
+                        inquiryInput.value = inquiryInput.value.replace(/\D/g, '').slice(0, 15);
+                    });
+                }
+
+                // ربط نموذج التسجيل
+                const regForm = document.getElementById('registration-form');
+                if (regForm) {
+                    regForm.addEventListener('submit', handleRegistrationSubmit);
+                }
+
+                // ربط نموذج الاستعلام
+                const inquiryForm = document.getElementById('inquiry-form');
+                if (inquiryForm) {
+                    inquiryForm.addEventListener('submit', handleInquirySubmit);
+                }
+
+                // ربط نموذج دخول المشرف
+                const loginForm = document.getElementById('admin-login-form');
+                if (loginForm) {
+                    loginForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const passInput = document.getElementById('admin-pass-input');
+                        const errEl = document.getElementById('admin-login-error');
+                        const entered = passInput ? passInput.value.trim() : '';
+
+                        if (VALID_PASSWORDS.has(entered)) {
+                            if (errEl) errEl.classList.add('hidden');
+                            completeAdminLogin();
+                        } else {
+                            if (errEl) errEl.classList.remove('hidden');
+                            if (passInput) {
+                                passInput.value = '';
+                                passInput.focus();
+                            }
+                        }
+                    });
+                }
+
+                // دعم فتح نافذة الإدارة تلقائياً إذا وُجد ?admin=1 في الرابط
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    if (params.get('admin') === '1') {
+                        openAdminModal();
+                    }
+                } catch (_) {
+                    // تجاهل أي خطأ في قراءة معاملات الرابط
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
+```
